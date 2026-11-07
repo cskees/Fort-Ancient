@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.py[cod]
+
+# Large source data and regenerated terrain rasters
+data/raw/
+outputs/derivatives/
+
+# Local credentials and machine settings
+.env
+.env.*
+!.env.example
+.aws/
+.DS_Store
+Thumbs.db

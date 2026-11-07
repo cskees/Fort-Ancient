@@ -1,0 +1,31 @@
+{
+  "feature": "FA-04 annular-signature check at the published Moorehead Circle location",
+  "published_location_wgs84": [
+    -84.088,
+    39.40756
+  ],
+  "slrm": "10 m half-width, 21x21-cell square mean-filter residual",
+  "sample_regions": {
+    "disk_r_le_30m": {
+      "n_cells": 2827,
+      "mean_m": 0.0033,
+      "std_m": 0.0225,
+      "min_m": -0.0872,
+      "max_m": 0.0539,
+      "abs_p95_m": 0.0411
+    },
+    "annulus_40_70m": {
+      "n_cells": 10373,
+      "mean_m": 0.0296,
+      "std_m": 0.412,
+      "min_m": -1.0368,
+      "max_m": 2.5126,
+      "abs_p95_m": 0.9259
+    }
+  },
+  "interpretation_limits": [
+    "Statistics describe SLRM residual amplitude, not annular-feature detection; no shape or ring test is performed.",
+    "The surrounding annulus is different terrain, not a calibrated detection control; reported for context only.",
+    "These statistics do not test archaeological presence or absence and do not establish a detection threshold."
+  ]
+}

@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fort Ancient Earthworks — LiDAR Terrain Analysis | Christopher Skees</title>
+<meta name="description" content="A reproducible digital archaeology project: terrain visualization of the Fort Ancient Earthworks (33 WA 2), Ohio, from open USGS 3DEP LiDAR data.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://api.fontshare.com/v2/css?f[]=zodiak@400,500,700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@300..700&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Earthworks palette: warm earth neutrals, ochre accent */
+  --color-bg: #f5f1e8;
+  --color-surface: #faf7f0;
+  --color-surface-offset: #eee8db;
+  --color-surface-deep: #3a3128;
+  --color-divider: #ddd5c4;
+  --color-border: #cfc6b2;
+  --color-text: #2c261d;
+  --color-text-muted: #6f675a;
+  --color-text-inverse: #f5f1e8;
+  --color-accent: #9a5b1f;
+  --color-accent-hover: #7c4717;
+  --color-blue: #33606e;
+
+  --text-xs: clamp(0.75rem, 0.7rem + 0.25vw, 0.875rem);
+  --text-sm: clamp(0.875rem, 0.8rem + 0.35vw, 1rem);
+  --text-base: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
+  --text-lg: clamp(1.125rem, 1rem + 0.75vw, 1.5rem);
+  --text-xl: clamp(1.5rem, 1.2rem + 1.25vw, 2.25rem);
+  --text-2xl: clamp(2rem, 1.2rem + 2.5vw, 3.5rem);
+
+  --space-2: 0.5rem; --space-3: 0.75rem; --space-4: 1rem;
+  --space-6: 1.5rem; --space-8: 2rem; --space-12: 3rem;
+  --space-16: 4rem; --space-20: 5rem;
+
+  --font-display: 'Zodiak', Georgia, serif;
+  --font-body: 'Work Sans', 'Helvetica Neue', sans-serif;
+  --content: 960px;
+  --transition: 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { -webkit-text-size-adjust: none; scroll-behavior: smooth; }
+body {
+  font-family: var(--font-body); font-size: var(--text-base);
+  line-height: 1.65; color: var(--color-text); background: var(--color-bg);
+}
+img, svg { display: block; max-width: 100%; height: auto; }
+p, li { max-width: 72ch; text-wrap: pretty; }
+h1, h2, h3 { text-wrap: balance; line-height: 1.15; font-family: var(--font-display); }
+a { color: var(--color-accent); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+a:hover { color: var(--color-accent-hover); }
+
+/* header */
+.site-header {
+  position: sticky; top: 0; z-index: 50;
+  background: color-mix(in oklab, var(--color-bg) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--color-divider);
+}
+.site-header nav {
+  max-width: var(--content); margin: 0 auto; padding: var(--space-3) var(--space-4);
+  display: flex; align-items: baseline; gap: var(--space-6); flex-wrap: wrap;
+}
+.brand { font-family: var(--font-display); font-weight: 700; font-size: var(--text-lg); color: var(--color-text); }
+.brand a { color: inherit; text-decoration: none; }
+.nav-links { display: flex; gap: var(--space-4); margin-left: auto; flex-wrap: wrap; }
+.nav-links a { font-size: var(--text-sm); text-decoration: none; color: var(--color-text-muted); }
+.nav-links a:hover { color: var(--color-accent); }
+
+/* hero */
+.hero {
+  padding: clamp(var(--space-12), 8vw, var(--space-20)) var(--space-4) var(--space-8);
+  max-width: var(--content); margin: 0 auto;
+}
+.kicker {
+  font-size: var(--text-xs); letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--color-accent); font-weight: 600; margin-bottom: var(--space-4);
+}
+.hero h1 { font-size: var(--text-2xl); font-weight: 500; margin-bottom: var(--space-4); }
+.hero .lede { font-size: var(--text-lg); color: var(--color-text-muted); max-width: 60ch; }
+.meta-row {
+  display: flex; gap: var(--space-8); flex-wrap: wrap; margin-top: var(--space-8);
+  padding-top: var(--space-4); border-top: 1px solid var(--color-divider);
+}
+.meta-item .label { font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.1em; color: var(--color-text-muted); }
+.meta-item .value { font-weight: 600; }
+
+/* sections */
+section { max-width: var(--content); margin: 0 auto; padding: var(--space-12) var(--space-4); }
+section + section { border-top: 1px solid var(--color-divider); }
+h2 { font-size: var(--text-xl); font-weight: 500; margin-bottom: var(--space-6); }
+h3 { font-size: var(--text-lg); font-weight: 600; margin: var(--space-6) 0 var(--space-3); }
+
+figure { margin: var(--space-6) 0; }
+figure img { border: 1px solid var(--color-border); border-radius: 4px; width: 100%; }
+figcaption {
+  font-size: var(--text-xs); color: var(--color-text-muted);
+  margin-top: var(--space-3); max-width: 72ch;
+}
+
+/* full-bleed figure */
+.full-bleed { max-width: none; padding: var(--space-8) 0; }
+.full-bleed .img-wrap {
+  max-width: var(--content); margin: 0 auto; padding: 0 var(--space-4);
+}
+
+/* stats grid */
+.stats-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--space-4); margin: var(--space-6) 0;
+}
+.stat {
+  background: var(--color-surface); border: 1px solid var(--color-divider);
+  border-radius: 6px; padding: var(--space-4);
+}
+.stat .num { font-family: var(--font-display); font-size: var(--text-lg); font-weight: 700; color: var(--color-accent); }
+.stat .cap { font-size: var(--text-xs); color: var(--color-text-muted); }
+
+/* two-column */
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-8); align-items: start; }
+@media (max-width: 700px) { .two-col { grid-template-columns: 1fr; } }
+
+/* gallery grid */
+.gallery {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--space-6); margin-top: var(--space-6);
+}
+
+/* register table */
+.table-wrap { overflow-x: auto; margin: var(--space-6) 0; }
+table { border-collapse: collapse; width: 100%; font-size: var(--text-sm); }
+th, td { text-align: left; padding: var(--space-3) var(--space-3); border-bottom: 1px solid var(--color-divider); vertical-align: top; }
+th { font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.08em; color: var(--color-text-muted); }
+.tag {
+  display: inline-block; padding: 2px 10px; border-radius: 999px;
+  font-size: var(--text-xs); font-weight: 600; white-space: nowrap;
+}
+.tag-documented { background: #dfe7d5; color: #37531f; }
+.tag-ambiguous { background: #f0e0c8; color: #7c4717; }
+.tag-modern { background: #e4e2dd; color: #5c594f; }
+
+/* callout */
+.callout {
+  border-left: 3px solid var(--color-accent); background: var(--color-surface);
+  padding: var(--space-4) var(--space-6); margin: var(--space-6) 0; border-radius: 0 6px 6px 0;
+}
+.callout p { font-size: var(--text-sm); }
+
+/* code */
+pre {
+  background: var(--color-surface-deep); color: #e8e2d4; border-radius: 6px;
+  padding: var(--space-4); overflow-x: auto; font-size: var(--text-xs); line-height: 1.6;
+  margin: var(--space-4) 0;
+}
+
+/* footer */
+footer {
+  background: var(--color-surface-deep); color: #cfc8ba; margin-top: var(--space-16);
+  padding: var(--space-12) var(--space-4);
+}
+footer .inner { max-width: var(--content); margin: 0 auto; }
+footer h3 { color: var(--color-text-inverse); margin-top: var(--space-6); }
+footer a { color: #d9b98a; }
+footer p, footer li { font-size: var(--text-sm); }
+.src-list { margin-top: var(--space-3); display: grid; gap: var(--space-2); }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <nav>
+    <span class="brand"><a href="#top">Fort Ancient LiDAR</a></span>
+    <div class="nav-links">
+      <a href="#site">The site</a>
+      <a href="#data">Data & provenance</a>
+      <a href="#methods">Method</a>
+      <a href="#results">Results</a>
+      <a href="#observations">Observations</a>
+      <a href="#reproduce">Reproduce</a>
+    </div>
+  </nav>
+</header>
+
+<main id="top">
+  <div class="hero">
+    <p class="kicker">Digital archaeology portfolio</p>
+    <h1>Reading the Fort Ancient Earthworks in open LiDAR</h1>
+    <p class="lede">
+      A fully reproducible terrain-visualization workflow applied to Fort Ancient
+      (33 WA 2), a 2,000-year-old Hopewell hilltop enclosure in Ohio — built
+      entirely from free USGS 3DEP data, with every source, parameter, and
+      limitation documented.
+    </p>
+    <div class="meta-row">
+      <div class="meta-item"><div class="label">Study area</div><div class="value">Fort Ancient (33 WA 2), Ohio</div></div>
+      <div class="meta-item"><div class="label">Data</div><div class="value">USGS 3DEP 1 m bare-earth DEM</div></div>
+      <div class="meta-item"><div class="label">Flown</div><div class="value">2021–2022 (Woolpert)</div></div>
+      <div class="meta-item"><div class="label">License</div><div class="value">U.S. public domain</div></div>
+    </div>
+  </div>
+
+  <section id="site">
+    <h2>The site</h2>
+    <div class="two-col">
+      <div>
+        <p>
+          Fort Ancient is a Native American earthworks complex on a bluff above
+          the Little Miami River in Warren County, Ohio. Nearly 5.6 km (3.5 miles)
+          of earthen walls — 1.2 to 7 m high — enclose about 100 acres on a
+          promontory 80 m above the river, with roughly 70 openings ("gateways")
+          and, in places, a ditch running inside the wall line.
+        </p>
+        <p>
+          The earthworks were built by people of the Hopewell tradition in at
+          least three stages over an estimated 400-year period. Despite the
+          name, modern archaeology reads the enclosure as a ceremonial
+          landscape, not a fortress. In 2023 it was inscribed on the UNESCO
+          World Heritage List as a component of the Hopewell Ceremonial
+          Earthworks.
+        </p>
+        <p>
+          The site's most important recent discovery — the Moorehead Circle, a
+          60 m triple timber circle found in 2005 by magnetic survey and
+          excavated from 2006 onward — is defined in the scholarly record by
+          geophysics and excavation rather than topography, and this dataset
+          confirms it: a quantitative check found no distinct circular terrain
+          feature at its published location (see Observations).
+        </p>
+      </div>
+      <div>
+        <figure>
+          <img src="assets/fig1_context.png" alt="Regional context map: multidirectional hillshade of the Little Miami River valley with the Fort Ancient Earthworks outlined in orange.">
+          <figcaption>Fig. 1 — Analysis area on a 1 m LiDAR hillshade. The orange box marks the enclosure; plow striping in surrounding fields is modern micro-topography. Data: USGS 3DEP.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section id="data">
+    <h2>Data & provenance</h2>
+    <p>
+      Everything in this project comes from open data. The USGS states that
+      "all 3DEP products are available free of charge and without use
+      restrictions" — the DEM is U.S. public domain. Provenance was verified at
+      the product level, not assumed:
+    </p>
+    <div class="stats-grid">
+      <div class="stat"><div class="num">3DEP 1 m</div><div class="cap">LiDAR-derived bare-earth DEM, The National Map</div></div>
+      <div class="stat"><div class="num">Woolpert</div><div class="cap">Acquisition contractor (OH Statewide Phase 3, WU300169)</div></div>
+      <div class="stat"><div class="num">Dec 2021 – Apr 2022</div><div class="cap">Flight window, no snow on ground</div></div>
+      <div class="stat"><div class="num">19.6 cm</div><div class="cap">Required vertical accuracy (NVA)</div></div>
+      <div class="stat"><div class="num">Class 2 ground</div><div class="cap">Points + breaklines → TIN → hydro-flattened DEM</div></div>
+      <div class="stat"><div class="num">SHA-256</div><div class="cap">Checksums recorded for every input tile</div></div>
+    </div>
+    <p>
+      Two UTM zone 17N tiles cover the site (which lies just west of the
+      UTM 16/17 boundary at 84° W), so the whole analysis runs in a single
+      projected CRS with no resampling. The vendor's work-unit metadata XML is
+      archived with the project. This is analysis of a <strong>LiDAR-derived
+      bare-earth DEM</strong>, not raw point clouds.
+    </p>
+  </section>
+
+  <section id="methods">
+    <h2>Method</h2>
+    <div class="two-col">
+      <div>
+        <p>
+          Three Python scripts (rasterio + numpy + scipy + matplotlib) run the
+          pipeline end to end: download with checksums → merge, clip, derive →
+          figure. All window sizes are stated in meters; derivatives are
+          computed on a 100 m buffer and clipped back so no edge artifacts
+          enter the outputs.
+        </p>
+        <h3>Derivatives</h3>
+        <ul>
+          <li><strong>Analytical hillshade</strong> — azimuth 315°, altitude 45°</li>
+          <li><strong>Multi-directional hillshade</strong> — mean of 315/270/225/180°</li>
+          <li><strong>Slope</strong> — degrees, central differences</li>
+          <li><strong>Simple local relief model (SLRM)</strong> — DEM minus a 21×21-pixel square mean filter (10 m half-width), isolating micro-topography from regional slope</li>
+        </ul>
+        <p>
+          The SLRM follows the local-relief family of techniques introduced for
+          archaeological prospection by Hesse (2010), in its simplified form.
+          The 10 m radius balances the regional bluff slope against the
+          multi-meter earthwork walls.
+        </p>
+      </div>
+      <div>
+        <figure>
+          <img src="assets/fig3_derivatives.png" alt="Four-panel comparison of terrain derivatives over the enclosure: hillshade, multi-directional hillshade, slope, and local relief model.">
+          <figcaption>Fig. 3 — Four derivatives side by side. The SLRM (bottom right) highlights walls and ditch with no dependence on illumination direction.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section id="results" class="full-bleed">
+    <div class="img-wrap">
+      <h2>Results</h2>
+      <p>
+        The terrain derivatives show the documented enclosure walls, gateway
+        gaps, and interior ditch of all three components (North, Middle, and
+        South Fort), matching the published archaeological record.
+      </p>
+      <figure>
+        <img src="assets/fig2_overview.png" alt="Annotated hillshade overview of the Fort Ancient enclosure showing North Fort, Middle Fort, and South Fort, with the Moorehead Circle location marked.">
+        <figcaption>Fig. 2 — The enclosure on a multi-directional hillshade, annotated from published descriptions. The orange marker is the published location of the Moorehead Circle.</figcaption>
+      </figure>
+      <div class="gallery">
+        <figure>
+          <img src="assets/fig4_north_fort_slrm.png" alt="Simple local relief model of the North Fort with a marker at the Moorehead Circle location.">
+          <figcaption>Fig. 4 — North Fort SLRM. A quantitative check at the published Moorehead Circle location: the 95th percentile of absolute SLRM residuals was 0.04 m inside a 30 m-radius disk vs 0.93 m in the surrounding annulus, and no distinct circular feature identified — an instructive result about the limits of terrain data.</figcaption>
+        </figure>
+        <figure>
+          <img src="assets/fig6_south_fort_hillshade.png" alt="Hillshade of the South Fort showing embankment walls, gateway gaps, and interior ditch.">
+          <figcaption>Fig. 6 — South Fort hillshade: walls hugging the bluff rim, gateway gaps, and the interior ditch running inside the wall line.</figcaption>
+        </figure>
+        <figure>
+          <img src="assets/fig5_middle_fort_hillshade.png" alt="Hillshade of the Middle Fort, the narrow neck connecting the two larger enclosures.">
+          <figcaption>Fig. 5 — Middle Fort, the neck between the two larger enclosures.</figcaption>
+        </figure>
+        <figure>
+          <img src="assets/fig7_profile.png" alt="Topographic profile crossing the South Fort embankment crest and interior ditch.">
+          <figcaption>Fig. 7 — Profile across the South Fort western rim: ridge crest ~270.3 m with an interior depression ~5 m below it on flat interior ground; relief consistent with published wall-and-ditch descriptions, though the transect placement relies on this project’s own terrain data and segment-level attribution is unconfirmed.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section id="observations">
+    <h2>Observations & confidence</h2>
+    <p>
+      Every terrain feature observed in this project is recorded in an
+      observation register with its morphology, published context, alternative
+      explanations, and confidence. Visual correspondence is not confirmation,
+      dating, or discovery.
+    </p>
+    <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>ID</th><th>Feature</th><th>Class</th><th>Confidence</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>FA-01</td><td>Enclosure embankment walls (all three forts)</td><td><span class="tag tag-documented">Documented</span></td><td>High — expected and found</td></tr>
+        <tr><td>FA-02</td><td>Interior ditch ("moat") segments</td><td><span class="tag tag-documented">Documented</span></td><td>Medium — segment-level attribution uncertain (ditch vs. borrow pit vs. erosion)</td></tr>
+        <tr><td>FA-03</td><td>Gateway gaps</td><td><span class="tag tag-documented">Documented</span></td><td>Low–medium per individual gap; no gap was verified as prehistoric</td></tr>
+        <tr><td>FA-04</td><td>Annular-signature check at Moorehead Circle</td><td><span class="tag tag-ambiguous">Quantified check</span></td><td>No distinct circular feature identified (95th percentile of absolute residuals: 0.04 m vs 0.93 m); amplitude statistics, not a detection test</td></tr>
+        <tr><td>FA-05–07</td><td>Roads, plow striping, natural landforms</td><td><span class="tag tag-modern">Modern / natural</span></td><td>Controls</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <div class="callout">
+      <p>
+        <strong>The central caution:</strong> the Moorehead Circle — the
+        site's most significant recent feature — was discovered by magnetic
+        survey in 2005 and is defined by geophysics and excavation, not by
+        topography. No terrain identification of the feature is claimed or
+        established here. In fact, the quantitative check found the opposite
+        of a visible anomaly: the terrain inside the feature's published
+        footprint is flat to within ~4 cm, far below the surrounding relief.
+        A DEM can complement the geophysical record, but it cannot replace
+        it.
+      </p>
+    </div>
+    <p>
+      Fort Ancient is a UNESCO World Heritage component and a protected,
+      living site. This project makes no discovery claims, publishes no
+      locations of undocumented features, and notes that any field
+      verification requires Ohio History Connection permission and tribal
+      consultation.
+    </p>
+  </section>
+
+  <section id="reproduce">
+    <h2>Reproduce it</h2>
+    <p>The full pipeline is three scripts, runnable in order:</p>
+    <pre><code>python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+python3 scripts/01_download_data.py     # ~640 MB download + SHA-256 checksums
+python3 scripts/02_process_terrain.py   # merged AOI DEM + 4 derivatives
+python3 scripts/03_make_figures.py     # 7 publication figures</code></pre>
+    <p>
+      Deleting the outputs and rerunning regenerates every figure
+      byte-for-byte (verified in this project). Code is MIT-licensed; the data
+      is U.S. public domain; figures request CC BY 4.0 attribution.
+    </p>
+    <h3>Known limitations</h3>
+    <ul>
+      <li>Gridded DEM, not raw point clouds — vendor classification decisions are baked in.</li>
+      <li>No subsurface information — the Moorehead Circle, some of the site's most important recent archaeology, shows no distinct circular terrain feature in this dataset.</li>
+      <li>Modern modifications (wall repairs, roads, groundskeeping) are inseparable from ancient topography at decimeter scale.</li>
+      <li>SLRM residual amplitude depends on filter radius and color stretch; the FA-04 statistics reflect this workflow's fixed settings, not a detection threshold.</li>
+      <li>No field verification was performed or attempted.</li>
+    </ul>
+  </section>
+</main>
+
+<footer>
+  <div class="inner">
+    <h3>Sources</h3>
+    <div class="src-list">
+      <span><a href="https://www.usgs.gov/3d-elevation-program">USGS 3D Elevation Program</a> — data and licensing</span>
+      <span><a href="https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/metadata/OH_Statewide_Phase3_2021_B21/OH_StatewideP3_6_B21/reports/vendor_provided_xml/OH_StatewideP3_6_B21_DEM_Metadata.xml">Woolpert vendor metadata</a> — acquisition provenance</span>
+      <span><a href="https://en.wikipedia.org/wiki/Fort_Ancient,_Ohio">Fort Ancient (33 WA 2)</a> — site description and history</span>
+      <span><a href="https://www.ohiohistory.org/moorehead-circle/">Ohio History Connection</a> — Moorehead Circle research</span>
+      <span><a href="https://doi.org/10.1017/aaq.2023.21">Riordan, Miller & Stone 2023, American Antiquity 88(2)</a> — Moorehead Circle excavations</span>
+      <span><a href="https://whc.unesco.org/en/list/1689/">UNESCO World Heritage List No. 1689</a> — Hopewell Ceremonial Earthworks</span>
+      <span><a href="https://onlinelibrary.wiley.com/doi/abs/10.1002/arp.374">Hesse 2010, Archaeological Prospection</a> — local relief models</span>
+      <span><a href="https://www.ancientohiotrail.org/support/pdfs/Fort_Ancient.pdf">Ancient Ohio Trail guide</a> — gateways and interior ditch</span>
+    </div>
+    <h3>Project</h3>
+    <p>
+      Christopher Skees · 2026-10-29 · Code MIT · Data U.S. public domain ·
+      Figures CC BY 4.0 (attribution: "Christopher Skees, data: USGS 3DEP").
+      Full report, observation register, and scripts accompany this site.
+      Not deployed publicly — this page is a local portfolio artifact.
+    </p>
+  </div>
+</footer>
+
+</body>
+</html>

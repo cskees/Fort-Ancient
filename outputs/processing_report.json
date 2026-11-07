@@ -1,0 +1,64 @@
+{
+  "tiles": [
+    "USGS_1M_17_x23y437_OH_Statewide_Phase3_2021_B21.tif",
+    "USGS_1M_17_x24y437_OH_Statewide_Phase3_2021_B21.tif"
+  ],
+  "crs": "EPSG:26917",
+  "pixel_size_m": 1.0,
+  "aoi_wgs84_requested": [
+    -84.15,
+    39.385,
+    -84.04,
+    39.435
+  ],
+  "output_bounds_crs": [
+    229994.0,
+    4363911.6,
+    238356.6,
+    4369787.4
+  ],
+  "output_shape_rows_cols": [
+    5875,
+    8363
+  ],
+  "buffer_m": 100.0,
+  "buffer_available_sides": {
+    "west": false,
+    "east": true,
+    "south": true,
+    "north": true
+  },
+  "slrm_filter": {
+    "half_width_m": 10.0,
+    "window_pixels": 21,
+    "shape": "square (boxcar) mean filter"
+  },
+  "hillshade": {
+    "azimuth": 315.0,
+    "altitude": 45.0
+  },
+  "multidirectional_azimuths": [
+    315.0,
+    270.0,
+    225.0,
+    180.0
+  ],
+  "slope_method": "central-difference gradient magnitude",
+  "elevation_min_m": 196.7,
+  "elevation_max_m": 306.4,
+  "elevation_mean_m": 277.18,
+  "nodata_fraction": 0.0,
+  "self_tests": {
+    "flat_dem_returns_sin_altitude": true,
+    "east_rising_plane_illumination": true,
+    "north_rising_plane_illumination": true
+  },
+  "environment": {
+    "python": "3.12.10",
+    "rasterio": "1.5.2",
+    "numpy": "2.5.4",
+    "scipy": "1.18.1",
+    "pyproj": "3.8.0",
+    "matplotlib": "3.11.2"
+  }
+}
